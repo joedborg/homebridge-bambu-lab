@@ -57,7 +57,6 @@ Manual `config.json` example:
       "cameraName": "Office Printer Camera",
       "cameraRtspUrl": "rtsps://bblp:12345678@192.168.1.50:322/streaming/live/1",
       "ffmpegPath": "ffmpeg",
-      "cameraVideoCodec": "h264_videotoolbox",
       "enableHksv": false,
       "enableLocalMotionDetection": false,
       "motionSensitivity": 40,
@@ -80,10 +79,14 @@ Manual `config.json` example:
 
 ## Camera Notes
 
-- Camera is opt-in. Set `enableCamera: true` when the printer exposes a reachable LAN camera stream, or provide `cameraRtspUrl` to use a custom endpoint.
-- If `cameraRtspUrl` is omitted, the plugin auto-builds: `rtsps://<mqttUsername>:<lanAccessCode>@<ipAddress>:322/streaming/live/1`.
+- Camera is opt-in. Set `enableCamera: true` when the printer exposes a reachable LAN camera stream, or provide `cameraRtspUrl` to use a custom RTSP endpoint.
+- For **P1S/P1P**, select the correct `model` and leave `cameraRtspUrl` blank. The plugin authenticates to the native JPEG camera on TLS port **6000** using `lanAccessCode`. Clear any previously configured `rtsps://...:322/...` override; changing that URL's port to 6000 will not work.
+- P1 camera frames share one printer connection across FFmpeg consumers. Live video, snapshots, motion detection, and HKSV use the same source; the printer's low native frame rate still applies.
+- For other models, if `cameraRtspUrl` is omitted, the plugin auto-builds: `rtsps://<mqttUsername>:<lanAccessCode>@<ipAddress>:322/streaming/live/1`.
 - If ffmpeg reports `Connection refused` for the auto-built `:322` URL, that printer likely does not expose the default LAN stream at that endpoint. Disable the camera or override `cameraRtspUrl` with the correct stream URL.
 - `ffmpeg` must be installed and available in PATH, or configured with `ffmpegPath` per printer.
+- Camera streaming, relay, and HKSV recording use the `libx264` software encoder. The Ubuntu host's FFmpeg build must include it.
+- The legacy `cameraVideoCodec` setting is ignored and removed when saving through the custom settings UI.
 - `enableHksv` turns on HomeKit Secure Video recording services.
 - `enableLocalMotionDetection` runs a local frame-difference detector and updates a Motion Sensor characteristic.
 - HKSV uses a rolling fragmented-MP4 prebuffer and starts streams with init segment + buffered fragments before live fragments.
